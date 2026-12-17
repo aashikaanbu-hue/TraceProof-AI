@@ -2,9 +2,13 @@
 # TraceProof AI
 ### Counterfactual Data Integrity Verification & Minimal Repair Engine
 
-TraceProof AI is a Python-based data integrity verification engine designed to detect inconsistencies between source and target datasets, investigate potential causes, and apply minimal, evidence-backed repairs.
+TraceProof AI is an evidence-driven data integrity platform that detects inconsistencies between source and target datasets, investigates potential causes, and applies only independently verified, minimal corrections.
 
-Unlike traditional data cleaning tools, TraceProof AI evaluates possible transformations, verifies their impact, and avoids modifying records when sufficient evidence is unavailable.
+Unlike conventional data-cleaning tools that blindly modify suspicious records, TraceProof AI tests proposed transformations, evaluates their impact, and abstains when sufficient evidence is unavailable.
+
+**Core principle: Repair only what can be verified. Preserve everything else.**
+
+---
 
 ## Key Features
 
@@ -12,98 +16,163 @@ Unlike traditional data cleaning tools, TraceProof AI evaluates possible transfo
 - Automated discrepancy detection
 - Hypothesis-based error investigation
 - Counterfactual repair verification
-- Minimal and evidence-backed corrections
+- Minimal, evidence-backed corrections
 - Duplicate record detection
 - Safe abstention when evidence is insufficient
-- HTML investigation report generation
+- Collateral damage tracking
+- Interactive React dashboard
+- FastAPI-based REST API
+- Analysis history and detailed reports
+- Downloadable investigation outputs
+
+---
 
 ## How It Works
 
 TraceProof AI follows an evidence-driven investigation workflow.
 
 1. **Data Ingestion** – Loads source and target datasets.
-2. **Data Comparison** – Identifies missing records, extra records, duplicate rows, and value mismatches.
+2. **Data Comparison** – Identifies missing records, extra records, duplicates, and value mismatches.
 3. **Hypothesis Generation** – Investigates possible causes of discrepancies.
-4. **Counterfactual Testing** – Tests proposed corrections before accepting them.
-5. **Independent Verification** – Checks whether a proposed repair improves consistency without breaking previously correct records.
+4. **Counterfactual Testing** – Tests proposed transformations on isolated data.
+5. **Independent Verification** – Evaluates whether proposed repairs improve consistency without damaging correct records.
 6. **Minimal Repair** – Applies only verified corrections.
-7. **Abstention** – Preserves unresolved records when evidence is insufficient.
-8. **Reporting** – Generates investigation reports and repaired datasets.
+7. **Abstention** – Preserves unresolved discrepancies when evidence is insufficient.
+8. **Reporting** – Generates structured reports and repaired datasets.
+
+---
 
 ## System Architecture
 
 ```text
-       Source Dataset       Target Dataset
-              |                   |
-              +---------+---------+
-                        |
-                 Data Ingestion
-                        |
-                Data Comparison
-                        |
-              Discrepancy Detection
-                        |
-               Hypothesis Engine
-                        |
-              Counterfactual Testing
-                        |
-              Independent Verification
-                        |
-                 Decision Engine
-                   /         \
-             Verified       Uncertain
-                |               |
-          Minimal Repair     Abstain
-                |               |
-                +-------+-------+
-                        |
-                 Investigation
-                     Report
+              React Frontend
+                    |
+                    v
+              FastAPI Backend
+                    |
+                    v
+           Data Ingestion Layer
+                    |
+                    v
+          TraceProof Core Engine
+                    |
+          +---------+---------+
+          |                   |
+          v                   v
+    Hypothesis Engine   Data Comparison
+          |                   |
+          +---------+---------+
+                    |
+                    v
+          Counterfactual Testing
+                    |
+                    v
+          Independent Verification
+                    |
+                    v
+               Decision Engine
+               /           \
+              v             v
+       Verified Repair   Abstention
+              |             |
+              +------+------+
+                     |
+                     v
+             Investigation Reports
+                     |
+                     v
+             Analysis History
 ```
+
+---
 
 ## Technology Stack
 
 | Technology | Purpose |
 |---|---|
-| Python 3.12 | Core implementation |
-| Pandas | Dataset processing and comparison |
+| Python 3.12 | Core engine |
+| Pandas | Dataset processing |
 | NumPy | Numerical calculations |
-| DuckDB | Installed; advanced analytical integration planned |
-| Git & GitHub | Version control and collaboration |
+| DuckDB | Analytical database library |
+| FastAPI | REST API backend |
+| React | Interactive frontend |
+| Vite | Frontend development and build |
+| CSS | Dashboard styling |
+| Pytest | Automated testing |
+| HTTPX | API testing |
+| Git & GitHub | Version control |
+
+---
+
+## Application Modules
+
+### 1. Dashboard
+- Total analyses performed
+- Verified repairs
+- Latest detected issues
+- API health status
+
+### 2. Data Upload & Analysis
+- Upload source and target CSV files
+- Configure key, date, and amount columns
+- Run automated integrity analysis
+- View repair and abstention results
+
+### 3. Analysis History
+- Browse previous analysis jobs
+- View verdicts and issue summaries
+- Track verified repairs and collateral damage
+
+### 4. Detailed Reports
+- Inspect individual analysis results
+- Compare initial and remaining discrepancies
+- Review verified repairs and unexplained issues
+
+### 5. Report Downloads
+
+Four downloadable output formats:
+
+- `repaired_target.csv`
+- `report.json`
+- `report.html`
+- `unexplained_issues.csv`
+
+---
 
 ## Project Structure
 
 ```text
-TraceProof-AI/
+TraceProof/
 │
+├── api.py
 ├── traceproof.py
+├── tests/
+│   ├── test_api.py
+│   └── test_engine.py
+│
+├── frontend/
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── Upload.jsx
+│   │   ├── History.jsx
+│   │   └── ...
+│   ├── package.json
+│   └── vite.config.js
+│
+├── traceproof_out/
 ├── .gitignore
-├── README.md
-└── .gitignore
+└── README.md
 ```
 
-## Current Capabilities
+---
 
-- Detects missing and extra records.
-- Identifies amount and date mismatches.
-- Detects exact duplicate records.
-- Investigates systematic transformations.
-- Verifies proposed repairs.
-- Preserves unresolved discrepancies for human review.
+## Installation & Setup
 
-## Current Validation
+### Prerequisites
 
-Tested using synthetic datasets containing both fixable and unfixable discrepancies.
-
-Latest synthetic test:
-- Initial discrepancies: 7,141
-- Remaining discrepancies: 161
-- Verified repair strategies: 4
-- Collateral damage: 0
-
-**Note:** These are synthetic test results, not production performance guarantees.
-
-## Installation
+- Python 3.12
+- Node.js and npm
+- Git
 
 ### 1. Clone the repository
 
@@ -112,38 +181,119 @@ git clone https://github.com/aashikaanbu-hue/TraceProof-AI.git
 cd TraceProof-AI
 ```
 
-### 2. Install dependencies
+### 2. Install Python dependencies
 
 ```bash
-pip install pandas numpy duckdb
+pip install pandas numpy duckdb fastapi uvicorn python-multipart pytest httpx
 ```
 
-### 3. Run TraceProof AI
+### 3. Start the backend
+
+From the project root:
 
 ```bash
-python traceproof.py
+python -m uvicorn api:app --reload
 ```
 
-The engine generates investigation outputs inside the `traceproof_out/` directory.
+Backend:
+`http://127.0.0.1:8000`
 
-## Generated Outputs
+API documentation:
+`http://127.0.0.1:8000/docs`
 
-| File | Description |
-|---|---|
-| `report.html` | Visual investigation report |
-| `report.json` | Structured investigation results |
-| `repaired_target.csv` | Dataset after verified repairs |
-| `unexplained_issues.csv` | Unresolved discrepancies |
+### 4. Configure the frontend
+
+Open the `frontend` directory and create a `.env` file:
+
+```env
+VITE_API_URL=http://127.0.0.1:8000
+```
+
+### 5. Install frontend dependencies
+
+```bash
+cd frontend
+npm install
+```
+
+### 6. Start the frontend
+
+```bash
+npm run dev
+```
+
+Frontend:
+`http://localhost:5173`
+
+---
+
+## Automated Testing
+
+Run all backend and engine tests from the project root:
+
+```bash
+python -m pytest tests/ -v
+```
+
+Current validation:
+
+- 25 automated tests passing
+- API endpoint tests
+- Upload validation tests
+- Report download tests
+- Core engine tests
+- Repair verification tests
+
+Build the frontend:
+
+```bash
+cd frontend
+npm run build
+```
+
+---
+
+## Synthetic Validation Results
+
+TraceProof AI was tested using synthetic datasets containing both systematic and isolated discrepancies.
+
+| Metric | Result |
+|---|---:|
+| Initial discrepancies | 7,141 |
+| Remaining discrepancies | 161 |
+| Verified repair strategies | 4 |
+| Collateral damage | 0 |
+
+**Verdict:** PARTIAL
+
+Unresolved discrepancies were preserved for human review rather than being automatically modified.
+
+*These are results from synthetic validation, not production performance guarantees.*
+
+---
+
+## Engineering Principles
+
+- Evidence-driven repair decisions
+- Counterfactual verification
+- Minimal data modification
+- Independent validation
+- Safe abstention
+- Transparency and auditability
+
+---
 
 ## Future Enhancements
 
-- FastAPI backend integration
-- React-based interactive dashboard
-- Database connectivity
+- Authentication and role-based access control
+- Database-backed analysis history
+- Deployment and cloud integration
 - Advanced anomaly detection
-- Customizable verification rules
-- Audit logs and repair history
-- Real-world dataset validation
+- Custom verification rules
+- Improved audit logging
+- Validation using diverse real-world datasets
+
+---
 
 ## Author
 
@@ -152,3 +302,7 @@ The engine generates investigation outputs inside the `traceproof_out/` director
 B.Tech – Artificial Intelligence and Data Science
 
 GitHub: [aashikaanbu-hue](https://github.com/aashikaanbu-hue)
+
+---
+
+*TraceProof AI — Trust data repairs only when the evidence supports them.*
