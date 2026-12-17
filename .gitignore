@@ -1,0 +1,10 @@
+@"
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+traceproof_out/
+*.log
+.DS_Store
+"@ | Set-Content -Encoding utf8 .gitignoretraceproof_backup.py
