@@ -1,5 +1,4 @@
-@"
-__pycache__/
+﻿__pycache__/
 *.py[cod]
 .venv/
 venv/
@@ -7,4 +6,4 @@ venv/
 traceproof_out/
 *.log
 .DS_Store
-"@ | Set-Content -Encoding utf8 .gitignoretraceproof_backup.py
+traceproof_backup.py

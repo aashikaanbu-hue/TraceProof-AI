@@ -70,7 +70,10 @@ def prepare(df: pd.DataFrame, cols: dict, label: str) -> pd.DataFrame:
     """Rename to standard columns, clean types, drop unusable rows."""
     missing = [c for c in (cols["key"], cols["date"], cols["amount"]) if c not in df.columns]
     if missing:
-        sys.exit(f"[{label}] column(s) not found: {missing}. Available: {list(df.columns)}")
+        raise ValueError(
+            f"[{label}] column(s) not found: {missing}. "
+            f"Available: {list(df.columns)}"
+        )
     df = df.rename(columns={cols["key"]: KEY, cols["date"]: DATE, cols["amount"]: AMT}).copy()
     n0 = len(df)
     df[DATE] = pd.to_datetime(df[DATE], errors="coerce").dt.normalize()

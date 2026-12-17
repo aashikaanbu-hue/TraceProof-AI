@@ -1,0 +1,292 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: #f5f7fb;
+  color: #172033;
+}
+
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+
+.sidebar {
+  width: 250px;
+  background: #111b32;
+  color: white;
+  padding: 30px 22px;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  height: 100vh;
+}
+
+.sidebar h2 {
+  font-size: 23px;
+  letter-spacing: -1px;
+}
+
+.sidebar h2 span {
+  color: #63a4ff;
+}
+
+.tagline {
+  color: #8290a9;
+  font-size: 9px;
+  letter-spacing: 2px;
+  margin-top: 8px;
+}
+
+.sidebar nav {
+  margin-top: 55px;
+}
+
+.sidebar nav p {
+  padding: 14px;
+  margin-bottom: 9px;
+  color: #aab5ca;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.sidebar nav .active {
+  background: #263b61;
+  color: white;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  border-top: 1px solid #34415a;
+  padding-top: 20px;
+}
+
+.sidebar-bottom p {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sidebar-bottom small {
+  color: #8290a9;
+  font-size: 10px;
+}
+
+/* Main content */
+
+.main-content {
+  margin-left: 250px;
+  width: calc(100% - 250px);
+  padding: 38px 45px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+header h1 {
+  font-size: 27px;
+  font-weight: 700;
+}
+
+header p {
+  color: #8993a5;
+  font-size: 13px;
+  margin-top: 7px;
+}
+
+.status {
+  background: #e5f8ee;
+  color: #16844d;
+  padding: 9px 15px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Welcome banner */
+
+.welcome {
+  background: linear-gradient(120deg, #172c50, #245a91);
+  color: white;
+  padding: 38px;
+  border-radius: 17px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 260px;
+}
+
+.eyebrow {
+  color: #9fc8ff;
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 600;
+  margin-bottom: 17px;
+}
+
+.welcome h2 {
+  font-size: 32px;
+  line-height: 1.35;
+  letter-spacing: -1px;
+}
+
+.welcome p:not(.eyebrow) {
+  color: #d1deef;
+  font-size: 13px;
+  margin-top: 12px;
+  line-height: 1.7;
+  max-width: 480px;
+}
+
+button {
+  background: #ffffff;
+  color: #17375f;
+  border: none;
+  padding: 12px 19px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  margin-top: 20px;
+}
+
+button:hover {
+  transform: translateY(-2px);
+}
+
+.welcome-icon {
+  width: 125px;
+  height: 125px;
+  border: 1px solid #7099c5;
+  border-radius: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  font-weight: 800;
+  color: #b9d7ff;
+  transform: rotate(-8deg);
+}
+
+/* Statistics */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 17px;
+  margin-top: 25px;
+}
+
+.stat-card {
+  background: white;
+  padding: 22px;
+  border: 1px solid #e8edf4;
+  border-radius: 12px;
+}
+
+.stat-card p {
+  color: #778297;
+  font-size: 12px;
+}
+
+.stat-card h2 {
+  font-size: 27px;
+  margin-top: 17px;
+  color: #172554;
+  font-weight: 700;
+}
+.stat-card h2.online {
+  color: #16a34a;
+}
+
+.stat-card small {
+  display: block;
+  color: #9ba5b5;
+  font-size: 10px;
+  margin-top: 8px;
+}
+
+.online {
+  color: #16844d;
+  font-size: 22px !important;
+}
+
+/* Bottom panels */
+
+.bottom-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 25px;
+}
+
+.panel {
+  background: white;
+  border: 1px solid #e8edf4;
+  border-radius: 12px;
+  padding: 25px;
+}
+
+.panel h3 {
+  font-size: 16px;
+  margin-bottom: 13px;
+}
+
+.panel p {
+  color: #778297;
+  font-size: 12px;
+  line-height: 2;
+}
+
+.panel button {
+  background: #eaf2ff;
+  color: #245a91;
+}
+
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .main-content {
+    padding: 25px;
+  }
+}
+
+@media (max-width: 600px) {
+  .sidebar {
+    display: none;
+  }
+
+  .main-content {
+    margin-left: 0;
+    width: 100%;
+    padding: 18px;
+  }
+
+  .welcome-icon {
+    display: none;
+  }
+
+  .welcome h2 {
+    font-size: 25px;
+  }
+
+  .stats,
+  .bottom-section {
+    grid-template-columns: 1fr;
+  }
+}
