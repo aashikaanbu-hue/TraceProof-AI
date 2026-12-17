@@ -104,6 +104,22 @@ TraceProof AI follows an evidence-driven investigation workflow.
 
 ---
 
+## Application Screenshots
+
+### Dashboard
+![Dashboard](screenshots/dashboard.png)
+
+### Upload and Analysis
+![Upload and Analysis](screenshots/upload-analysis.png)
+
+### Analysis History
+![History](screenshots/history.png)
+
+### Detailed Reports
+![Report Details](screenshots/report-details.png)
+
+---
+
 ## Application Modules
 
 ### 1. Dashboard
