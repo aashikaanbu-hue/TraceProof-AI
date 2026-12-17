@@ -37,6 +37,8 @@ BASE_OUTPUT_DIR = (
     / "api_runs"
 )
 
+MAX_FILE_SIZE = 10 * 1024 * 1024
+
 
 ALLOWED_DOWNLOADS = {
     "repaired": "repaired_target.csv",
@@ -44,6 +46,39 @@ ALLOWED_DOWNLOADS = {
     "report_html": "report.html",
     "unexplained": "unexplained_issues.csv"
 }
+
+
+async def read_csv_upload(file: UploadFile, label: str):
+
+    if not file.filename or not file.filename.lower().endswith(".csv"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"{label} file must be a CSV"
+        )
+
+    content = bytearray()
+
+    while True:
+        chunk = await file.read(1024 * 1024)
+
+        if not chunk:
+            break
+
+        content.extend(chunk)
+
+        if len(content) > MAX_FILE_SIZE:
+            raise HTTPException(
+                status_code=413,
+                detail=f"{label} file exceeds the 10 MB size limit"
+            )
+
+    if not content:
+        raise HTTPException(
+            status_code=400,
+            detail=f"{label} file must contain data"
+        )
+
+    return bytes(content)
 
 
 @app.get("/")
@@ -70,27 +105,19 @@ async def upload_datasets(
     amount_column: str = Form(...)
 ):
 
-    if not source.filename or not source.filename.lower().endswith(".csv"):
-        raise HTTPException(
-            status_code=400,
-            detail="Source file must be a CSV"
-        )
+    key_column = key_column.strip()
+    date_column = date_column.strip()
+    amount_column = amount_column.strip()
 
-    if not target.filename or not target.filename.lower().endswith(".csv"):
+    if not key_column or not date_column or not amount_column:
         raise HTTPException(
             status_code=400,
-            detail="Target file must be a CSV"
+            detail="Column names cannot be blank"
         )
 
     try:
-        source_data = await source.read()
-        target_data = await target.read()
-
-        if not source_data or not target_data:
-            raise HTTPException(
-                status_code=400,
-                detail="Both CSV files must contain data"
-            )
+        source_data = await read_csv_upload(source, "Source")
+        target_data = await read_csv_upload(target, "Target")
 
         source_df = pd.read_csv(
             BytesIO(source_data),
@@ -129,10 +156,10 @@ async def upload_datasets(
     except HTTPException:
         raise
 
-    except Exception as error:
+    except Exception:
         raise HTTPException(
             status_code=400,
-            detail=f"Unable to process datasets: {str(error)}"
+            detail="Unable to process datasets. Please check your CSV files and column names."
         )
 
 
@@ -204,11 +231,7 @@ def get_analysis_report(job_id: str):
             detail="Invalid job ID"
         )
 
-    report_path = (
-        BASE_OUTPUT_DIR
-        / valid_job_id
-        / "report.json"
-    )
+    report_path = BASE_OUTPUT_DIR / valid_job_id / "report.json"
 
     if not report_path.is_file():
         raise HTTPException(
@@ -248,11 +271,7 @@ def download_report(job_id: str, file_type: str):
 
     filename = ALLOWED_DOWNLOADS[file_type]
 
-    file_path = (
-        BASE_OUTPUT_DIR
-        / valid_job_id
-        / filename
-    )
+    file_path = BASE_OUTPUT_DIR / valid_job_id / filename
 
     if not file_path.is_file():
         raise HTTPException(
