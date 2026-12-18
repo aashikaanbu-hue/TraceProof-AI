@@ -11,7 +11,12 @@ function AnalysisDetails({ jobId, onBack }) {
     const fetchReport = async () => {
       try {
         const response = await fetch(
-          `${import.meta.env.VITE_API_URL}/report/${jobId}`
+          `${import.meta.env.VITE_API_URL}/report/${jobId}`,
+          {
+            headers: {
+              'X-API-Key': import.meta.env.VITE_API_KEY
+            }
+          }
         )
 
         if (!response.ok) {
@@ -41,6 +46,38 @@ function AnalysisDetails({ jobId, onBack }) {
     { type: 'report_html', label: 'HTML Report' },
     { type: 'unexplained', label: 'Unexplained Issues CSV' }
   ]
+
+  const handleDownload = async (fileType, label) => {
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/download/${jobId}/${fileType}`,
+        {
+          headers: {
+            'X-API-Key': import.meta.env.VITE_API_KEY
+          }
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error(`Unable to download ${label}`)
+      }
+
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${jobId}_${fileType}`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+
+      window.URL.revokeObjectURL(url)
+
+    } catch (err) {
+      alert(err.message)
+    }
+  }
 
   if (loading) {
     return <div className="details-message">Loading analysis details...</div>
@@ -250,13 +287,13 @@ function AnalysisDetails({ jobId, onBack }) {
 
         <div className="details-downloads">
           {downloadFiles.map((file) => (
-            <a
+            <button
               key={file.type}
-              href={`${import.meta.env.VITE_API_URL}/download/${jobId}/${file.type}`}
               className="details-download-button"
+              onClick={() => handleDownload(file.type, file.label)}
             >
               ↓ {file.label}
-            </a>
+            </button>
           ))}
         </div>
       </section>

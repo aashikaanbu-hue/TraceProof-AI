@@ -16,9 +16,14 @@ function App() {
     const fetchDashboardData = async () => {
       try {
         const apiUrl = import.meta.env.VITE_API_URL
+        const apiKey = import.meta.env.VITE_API_KEY
 
         const [historyResponse, healthResponse] = await Promise.all([
-          fetch(`${apiUrl}/history`),
+          fetch(`${apiUrl}/history`, {
+            headers: {
+              'X-API-Key': apiKey
+            }
+          }),
           fetch(`${apiUrl}/health`)
         ])
 

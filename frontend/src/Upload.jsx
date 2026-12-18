@@ -14,6 +14,9 @@ function Upload() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
 
+  const apiUrl = import.meta.env.VITE_API_URL
+  const apiKey = import.meta.env.VITE_API_KEY
+
   const handleAnalyze = async () => {
     if (!source || !target) {
       setError('Please select both CSV files.')
@@ -39,9 +42,12 @@ function Upload() {
 
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/upload`,
+        `${apiUrl}/upload`,
         {
           method: 'POST',
+          headers: {
+            'X-API-Key': apiKey
+          },
           body: formData
         }
       )
@@ -58,6 +64,38 @@ function Upload() {
       setError(err.message || 'Unable to connect to TraceProof API.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleDownload = async (fileType, filename) => {
+    try {
+      const response = await fetch(
+        `${apiUrl}/download/${result.job_id}/${fileType}`,
+        {
+          headers: {
+            'X-API-Key': apiKey
+          }
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error(`Unable to download ${filename}`)
+      }
+
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+
+      window.URL.revokeObjectURL(url)
+
+    } catch (err) {
+      alert(err.message)
     }
   }
 
@@ -290,14 +328,14 @@ function Upload() {
 
           <div className="download-grid">
             {downloadFiles.map((file) => (
-              <a
+              <button
                 key={file.type}
+                type="button"
                 className="download-button"
-                href={`${import.meta.env.VITE_API_URL}/download/${result.job_id}/${file.type}`}
-                download={file.filename}
+                onClick={() => handleDownload(file.type, file.filename)}
               >
                 ↓ {file.name}
-              </a>
+              </button>
             ))}
           </div>
 

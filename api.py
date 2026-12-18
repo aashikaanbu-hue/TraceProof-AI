@@ -1,23 +1,162 @@
 
-from fastapi import FastAPI, UploadFile, File, HTTPException, Form
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-import pandas as pd
+import os
+import json
+import secrets
 from pathlib import Path
 from uuid import uuid4, UUID
-import json
 from datetime import datetime
-import traceproof
-from fastapi.concurrency import run_in_threadpool
 from io import BytesIO
+
+import pandas as pd
+import traceproof
+
+from dotenv import load_dotenv
+
+from fastapi import (
+    FastAPI,
+    UploadFile,
+    File,
+    HTTPException,
+    Form,
+    Depends,
+    Security,
+    Request
+)
+
+from fastapi.security import APIKeyHeader
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.concurrency import run_in_threadpool
+
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
+
+
+load_dotenv()
+
+API_KEY = os.getenv("TRACEPROOF_API_KEY")
+
+if not API_KEY:
+    raise RuntimeError(
+        "TRACEPROOF_API_KEY is missing. "
+        "Add it to the root .env file."
+    )
+
+
+# Request size configuration
+MAX_FILE_SIZE = 10 * 1024 * 1024
+MAX_REQUEST_SIZE = 21 * 1024 * 1024
+
+
+# Custom exception
+class RequestTooLarge(Exception):
+    pass
+
+
+# Total request-size middleware
+class RequestSizeLimitMiddleware:
+
+    def __init__(self, app, max_bytes: int):
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope, receive, send):
+
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        content_length = None
+
+        for name, value in scope.get("headers", []):
+            if name.lower() == b"content-length":
+                try:
+                    content_length = int(value)
+                except ValueError:
+                    content_length = None
+                break
+
+        async def send_error_response():
+
+            body = json.dumps({
+                "detail": "Total request size exceeds the 21 MB limit"
+            }).encode("utf-8")
+
+            await send({
+                "type": "http.response.start",
+                "status": 413,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(body)).encode())
+                ]
+            })
+
+            await send({
+                "type": "http.response.body",
+                "body": body
+            })
+
+        if content_length is not None and content_length > self.max_bytes:
+            await send_error_response()
+            return
+
+        received_bytes = 0
+
+        async def limited_receive():
+
+            nonlocal received_bytes
+
+            message = await receive()
+
+            if message["type"] == "http.request":
+
+                received_bytes += len(message.get("body", b""))
+
+                if received_bytes > self.max_bytes:
+                    raise RequestTooLarge()
+
+            return message
+
+        try:
+            await self.app(scope, limited_receive, send)
+
+        except RequestTooLarge:
+            await send_error_response()
+
+
+# Rate limiter
+limiter = Limiter(
+    key_func=get_remote_address
+)
+
+
+api_key_header = APIKeyHeader(
+    name="X-API-Key",
+    auto_error=False
+)
 
 
 app = FastAPI(
     title="TraceProof AI API",
     description="Data Integrity Verification and Minimal Repair Engine",
-    version="1.0.0"
+    version="1.3.0"
 )
 
+
+app.state.limiter = limiter
+
+app.add_exception_handler(
+    RateLimitExceeded,
+    _rate_limit_exceeded_handler
+)
+
+
+# Middleware configuration
+app.add_middleware(
+    RequestSizeLimitMiddleware,
+    max_bytes=MAX_REQUEST_SIZE
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -37,8 +176,6 @@ BASE_OUTPUT_DIR = (
     / "api_runs"
 )
 
-MAX_FILE_SIZE = 10 * 1024 * 1024
-
 
 ALLOWED_DOWNLOADS = {
     "repaired": "repaired_target.csv",
@@ -46,6 +183,16 @@ ALLOWED_DOWNLOADS = {
     "report_html": "report.html",
     "unexplained": "unexplained_issues.csv"
 }
+
+
+def verify_api_key(api_key: str = Security(api_key_header)):
+
+    if not api_key or not secrets.compare_digest(api_key, API_KEY):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or missing API key",
+            headers={"WWW-Authenticate": "ApiKey"}
+        )
 
 
 async def read_csv_upload(file: UploadFile, label: str):
@@ -83,6 +230,7 @@ async def read_csv_upload(file: UploadFile, label: str):
 
 @app.get("/")
 def home():
+
     return {
         "message": "Welcome to TraceProof AI",
         "status": "API is running"
@@ -91,13 +239,19 @@ def home():
 
 @app.get("/health")
 def health_check():
+
     return {
         "status": "healthy"
     }
 
 
-@app.post("/upload")
+@app.post(
+    "/upload",
+    dependencies=[Depends(verify_api_key)]
+)
+@limiter.limit("20/minute")
 async def upload_datasets(
+    request: Request,
     source: UploadFile = File(...),
     target: UploadFile = File(...),
     key_column: str = Form(...),
@@ -159,12 +313,19 @@ async def upload_datasets(
     except Exception:
         raise HTTPException(
             status_code=400,
-            detail="Unable to process datasets. Please check your CSV files and column names."
+            detail=(
+                "Unable to process datasets. "
+                "Please check your CSV files and column names."
+            )
         )
 
 
-@app.get("/history")
-def get_analysis_history():
+@app.get(
+    "/history",
+    dependencies=[Depends(verify_api_key)]
+)
+@limiter.limit("60/minute")
+def get_analysis_history(request: Request):
 
     history = []
 
@@ -220,8 +381,15 @@ def get_analysis_history():
     }
 
 
-@app.get("/report/{job_id}")
-def get_analysis_report(job_id: str):
+@app.get(
+    "/report/{job_id}",
+    dependencies=[Depends(verify_api_key)]
+)
+@limiter.limit("60/minute")
+def get_analysis_report(
+    request: Request,
+    job_id: str
+):
 
     try:
         valid_job_id = str(UUID(job_id))
@@ -252,8 +420,16 @@ def get_analysis_report(job_id: str):
         )
 
 
-@app.get("/download/{job_id}/{file_type}")
-def download_report(job_id: str, file_type: str):
+@app.get(
+    "/download/{job_id}/{file_type}",
+    dependencies=[Depends(verify_api_key)]
+)
+@limiter.limit("60/minute")
+def download_report(
+    request: Request,
+    job_id: str,
+    file_type: str
+):
 
     try:
         valid_job_id = str(UUID(job_id))

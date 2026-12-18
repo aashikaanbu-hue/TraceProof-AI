@@ -4,7 +4,14 @@ from uuid import UUID, uuid4
 import api
 
 
-client = TestClient(api.app)
+# Authenticated test client
+client = TestClient(
+    api.app,
+    headers={"X-API-Key": api.API_KEY}
+)
+
+# Unauthenticated test client
+unauthenticated_client = TestClient(api.app)
 
 
 def make_upload_files(
@@ -28,20 +35,47 @@ def make_upload_data():
 
 
 def test_home_endpoint():
-    response = client.get("/")
+    response = unauthenticated_client.get("/")
     assert response.status_code == 200
     assert response.json()["status"] == "API is running"
 
 
 def test_health_endpoint():
-    response = client.get("/health")
+    response = unauthenticated_client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "healthy"
+
+
+def test_request_size_limit_rejects_large_request():
+    response = client.post(
+        "/upload",
+        content=b"x" * (api.MAX_REQUEST_SIZE + 1),
+        headers={"Content-Type": "application/octet-stream"}
+    )
+
+    assert response.status_code == 413
+    assert "21 MB" in response.json()["detail"]
+
+
+
+def test_authentication_rejects_missing_api_key():
+    response = unauthenticated_client.get("/history")
+    assert response.status_code == 401
+
+
+def test_authentication_rejects_invalid_api_key():
+    response = TestClient(
+        api.app,
+        headers={"X-API-Key": "invalid-test-key"}
+    ).get("/history")
+
+    assert response.status_code == 401
 
 
 def test_history_endpoint():
     response = client.get("/history")
     assert response.status_code == 200
+
     data = response.json()
     assert "total" in data
     assert "history" in data
@@ -212,4 +246,3 @@ def test_all_report_downloads_successfully():
         response = client.get(f"/download/{job_id}/{file_type}")
         assert response.status_code == 200, file_type
         assert len(response.content) > 0, file_type
-

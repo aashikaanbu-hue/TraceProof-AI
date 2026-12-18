@@ -12,21 +12,32 @@ function Reports() {
   const [selectedJobId, setSelectedJobId] = useState(null)
 
   useEffect(() => {
-    fetch(`${import.meta.env.VITE_API_URL}/history`)
-      .then((response) => {
+    const fetchReports = async () => {
+      try {
+        const response = await fetch(
+          `${import.meta.env.VITE_API_URL}/history`,
+          {
+            headers: {
+              'X-API-Key': import.meta.env.VITE_API_KEY
+            }
+          }
+        )
+
         if (!response.ok) {
           throw new Error('Unable to load reports')
         }
-        return response.json()
-      })
-      .then((data) => {
+
+        const data = await response.json()
         setHistory(data.history || [])
+
+      } catch (err) {
+        setError(err.message)
+      } finally {
         setLoading(false)
-      })
-      .catch((error) => {
-        setError(error.message)
-        setLoading(false)
-      })
+      }
+    }
+
+    fetchReports()
   }, [])
 
   const downloadFiles = [
@@ -35,6 +46,38 @@ function Reports() {
     { type: 'report_html', label: 'HTML Report' },
     { type: 'unexplained', label: 'Unexplained Issues CSV' }
   ]
+
+  const handleDownload = async (jobId, fileType, label) => {
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/download/${jobId}/${fileType}`,
+        {
+          headers: {
+            'X-API-Key': import.meta.env.VITE_API_KEY
+          }
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error(`Unable to download ${label}`)
+      }
+
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${jobId}_${fileType}`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+
+      window.URL.revokeObjectURL(url)
+
+    } catch (err) {
+      alert(err.message)
+    }
+  }
 
   const filteredReports = useMemo(() => {
     return history.filter((item) => {
@@ -155,14 +198,16 @@ function Reports() {
 
             <div className="report-downloads">
               {downloadFiles.map((file) => (
-                <a
+                <button
                   key={file.type}
-                  href={`${import.meta.env.VITE_API_URL}/download/${item.job_id}/${file.type}`}
-                  download
+                  type="button"
+                  onClick={() =>
+                    handleDownload(item.job_id, file.type, file.label)
+                  }
                   className="report-download-button"
                 >
                   ↓ {file.label}
-                </a>
+                </button>
               ))}
             </div>
           </div>

@@ -8,22 +8,65 @@ function History() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    fetch(`${import.meta.env.VITE_API_URL}/history`)
-      .then((response) => {
+    const fetchHistory = async () => {
+      try {
+        const response = await fetch(
+          `${import.meta.env.VITE_API_URL}/history`,
+          {
+            headers: {
+              'X-API-Key': import.meta.env.VITE_API_KEY
+            }
+          }
+        )
+
         if (!response.ok) {
           throw new Error('Unable to load analysis history')
         }
-        return response.json()
-      })
-      .then((data) => {
+
+        const data = await response.json()
         setHistory(data.history || [])
+
+      } catch (err) {
+        setError(err.message)
+      } finally {
         setLoading(false)
-      })
-      .catch((error) => {
-        setError(error.message)
-        setLoading(false)
-      })
+      }
+    }
+
+    fetchHistory()
   }, [])
+
+  const handleDownload = async (jobId) => {
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/download/${jobId}/report_json`,
+        {
+          headers: {
+            'X-API-Key': import.meta.env.VITE_API_KEY
+          }
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error('Unable to download JSON report')
+      }
+
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${jobId}_report.json`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+
+      window.URL.revokeObjectURL(url)
+
+    } catch (err) {
+      alert(err.message)
+    }
+  }
 
   return (
     <div className="history-page">
@@ -80,14 +123,13 @@ function History() {
                     </span>
                   </td>
                   <td>
-                    <a
-                      href={`${import.meta.env.VITE_API_URL}/download/${item.job_id}/report_json`}
-                      target="_blank"
-                      rel="noreferrer"
+                    <button
+                      type="button"
+                      onClick={() => handleDownload(item.job_id)}
                       className="history-view-button"
                     >
                       View JSON
-                    </a>
+                    </button>
                   </td>
                 </tr>
               ))}
